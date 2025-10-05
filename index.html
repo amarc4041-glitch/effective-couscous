@@ -1,0 +1,137 @@
+<!DOCTYPE html><html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Shope Hub</title>
+<style>
+/* Basic styles */
+body, html{margin:0;padding:0;font-family:Arial,sans-serif;background:#f0f2f5;color:#111}
+header{background:#0d6efd;color:#fff;padding:12px 20px;display:flex;align-items:center;justify-content:space-between;box-shadow:0 2px 6px rgba(0,0,0,.2)}
+header h1{margin:0;font-size:22px;font-weight:bold}
+nav input{padding:6px 10px;border-radius:8px;border:none;width:250px}
+nav button{margin-left:8px;padding:6px 12px;border:none;border-radius:8px;background:#fff;color:#0d6efd;cursor:pointer}
+.container{max-width:1100px;margin:24px auto;padding:0 16px}
+.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}
+.card{background:#fff;padding:12px;border-radius:10px;box-shadow:0 2px 6px rgba(0,0,0,.1);position:relative;transition:transform .2s}
+.card:hover{transform:scale(1.02)}
+.card img{width:100%;height:180px;object-fit:cover;border-radius:8px}
+.card h3{margin:8px 0 4px;font-size:16px}
+.card .price{font-weight:bold;color:#0d6efd}
+.like-btn{position:absolute;top:8px;right:8px;background:#fff;border:none;border-radius:50%;width:28px;height:28px;cursor:pointer;display:flex;align-items:center;justify-content:center;box-shadow:0 1px 3px rgba(0,0,0,.2)}
+.like-btn.liked{color:red}
+.btn{background:#0d6efd;color:#fff;padding:8px 12px;border:none;border-radius:8px;cursor:pointer;margin-top:6px}
+.modal{position:fixed;inset:0;background:rgba(0,0,0,.5);display:none;align-items:center;justify-content:center;z-index:50}
+.modal.open{display:flex}
+.modal .box{background:#fff;border-radius:10px;padding:16px;width:90%;max-width:600px;max-height:90vh;overflow:auto;position:relative}
+.modal .box h3{margin-top:0}
+.close-btn{position:absolute;top:10px;right:10px;background:red;color:#fff;border:none;padding:4px 8px;border-radius:6px;cursor:pointer}
+.cart-bubble{background:red;color:#fff;padding:4px 8px;border-radius:12px;margin-left:8px}
+.flex{display:flex;gap:8px;align-items:center}
+input,textarea{padding:8px;border-radius:6px;border:1px solid #ccc;width:100%;margin-bottom:8px}
+</style>
+</head>
+<body>
+<header>
+  <h1>Shope Hub</h1>
+  <nav class="flex">
+    <input type="text" id="search" placeholder="Search products...">
+    <button id="cartBtn">Cart <span id="cartCount" class="cart-bubble">0</span></button>
+    <button id="ordersBtn">My Orders</button>
+    <button id="adminBtn">Admin</button>
+  </nav>
+</header>
+<main class="container">
+  <div id="productsGrid" class="grid"></div>
+</main>
+<!-- Modals -->
+<div class="modal" id="buyModal">
+  <div class="box">
+    <button class="close-btn" id="closeBuy">X</button>
+    <h3>Buy Product</h3>
+    <div id="scanner" style="height:150px;background:#eee;border-radius:8px;display:flex;align-items:center;justify-content:center;margin-bottom:8px">Scanner Animation</div>
+    <input type="text" id="utrInput" placeholder="Enter UTR/Payment reference">
+    <button class="btn" id="placeOrderBtn">Place Order</button>
+    <div id="orderMsg" style="margin-top:8px;color:green;font-weight:bold"></div>
+  </div>
+</div>
+<div class="modal" id="cartModal">
+  <div class="box">
+    <button class="close-btn" id="closeCart">X</button>
+    <h3>Your Cart</h3>
+    <div id="cartItems"></div>
+  </div>
+</div>
+<div class="modal" id="ordersModal">
+  <div class="box">
+    <button class="close-btn" id="closeOrders">X</button>
+    <h3>My Orders</h3>
+    <div id="ordersList"></div>
+  </div>
+</div>
+<div class="modal" id="adminModal">
+  <div class="box">
+    <button class="close-btn" id="closeAdmin">X</button>
+    <h3>Admin Panel</h3>
+    <div id="adminContent"></div>
+  </div>
+</div>
+<script>
+const productsKey='shopehub_products';
+const cartKey='shopehub_cart';
+const ordersKey='shopehub_orders';
+const adminPass='admin123';
+let products=JSON.parse(localStorage.getItem(productsKey))||[];
+let cart=JSON.parse(localStorage.getItem(cartKey))||[];
+let orders=JSON.parse(localStorage.getItem(ordersKey))||[];
+if(products.length===0){
+products=[
+{id:'p1',title:'Blue Hoodie',price:799,img:'https://picsum.photos/seed/hoodie/400/300'},
+{id:'p2',title:'Wireless Headphones',price:1599,img:'https://picsum.photos/seed/headphones/400/300'},
+{id:'p3',title:'Sneakers',price:2499,img:'https://picsum.photos/seed/sneakers/400/300'}
+];
+localStorage.setItem(productsKey,JSON.stringify(products));
+}
+const productsGrid=document.getElementById('productsGrid');
+const cartCount=document.getElementById('cartCount');
+function renderProducts(filter=''){
+productsGrid.innerHTML='';
+let list=products;
+if(filter)list=list.filter(p=>p.title.toLowerCase().includes(filter.toLowerCase()));
+list.forEach(p=>{
+const card=document.createElement('div');card.className='card';
+card.innerHTML=`<img src="${p.img}" alt="${p.title}"><h3>${p.title}</h3><div class="price">₹${p.price}</div><button class="btn" onclick="buyProduct('${p.id}')">Buy Now</button><button class="like-btn" onclick="likeProduct('${p.id}',this)">&#10084;</button>`;
+productsGrid.appendChild(card);
+});
+}
+function likeProduct(id,btn){btn.classList.toggle('liked');}
+function buyProduct(id){
+const modal=document.getElementById('buyModal');
+modal.classList.add('open');
+modal.dataset.pid=id;
+document.getElementById('utrInput').value='';
+document.getElementById('orderMsg').textContent='';
+}
+function updateCartCount(){cartCount.textContent=cart.reduce((sum,i)=>sum+i.qty,0);}
+document.getElementById('placeOrderBtn').addEventListener('click',()=>{
+const modal=document.getElementById('buyModal');
+const pid=modal.dataset.pid;
+const utr=document.getElementById('utrInput').value.trim();
+if(!utr){alert('Enter UTR');return;}
+const product=products.find(p=>p.id===pid);
+const order={id:'o_'+Date.now(),product:product.title,price:product.price,utr,status:'Success',date:new Date().toLocaleDateString()};
+orders.push(order);
+localStorage.setItem(ordersKey,JSON.stringify(orders));
+document.getElementById('orderMsg').textContent='Order Received! Delivery in 7 days';
+alert('Order placed!');
+});
+document.getElementById('cartBtn').addEventListener('click',()=>{document.getElementById('cartModal').classList.add('open');});
+document.getElementById('ordersBtn').addEventListener('click',()=>{
+const listEl=document.getElementById('ordersList');listEl.innerHTML='';
+orders.forEach(o=>{
+const div=document.createElement('div');
+div.textContent=`${o.product} | ₹${o.price} | UTR:${o.utr} | ${o.status} | ${o.date}`;
+listEl.appendChild(div);
+});
+document.getElementById('ordersModal').classList.add('open');
+});
+document.getElementById('adminBtn').add
